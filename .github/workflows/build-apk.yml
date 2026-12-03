@@ -5,14 +5,23 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 1
+      - name: Download source (without git, works with any repo hash format)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -o src.zip "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}"
+          unzip -q src.zip -d _src
+          rm src.zip
+          cp -a _src/*/. .
+          rm -rf _src
 
       - uses: actions/setup-node@v4
         with:
